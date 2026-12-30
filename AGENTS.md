@@ -39,7 +39,8 @@ All coordinates use a top-left origin, like AX and CG. Convert to and from Cocoa
 - During a drag, read the position from `CGWindowList`. It does not talk to the target app, so it never waits for it
 - Do not cache screen information. Remember layout assignments by display UUID
 - Do not use private APIs
-- Never silently overwrite a broken config file
+- Never silently overwrite a broken config file. Change the config only through `ConfigStore.update`, which rereads the file first so edits made by hand survive
+- **Layout edits keep the zones tiled**, with no gaps or overlaps (`LayoutEditor`). Nearly touching edges are lined up once, when editing starts. Do not compare edges with a loose tolerance after that: small errors build up
 
 MacsyZones (`resizeAndMoveWindow` in `Macsy.swift`, as of 2d5ce44) sends position, then size, up to 10 times.
 It does not check the final position and does not cancel scheduled retries. We suspect this causes the drift, but have not verified it on a Mac.
@@ -47,7 +48,7 @@ Reading its code for reference is fine. None of it has been copied.
 
 ## Current status
 
-- All 22 ZoneCore tests pass (Linux, Swift 6.0)
+- All 34 ZoneCore tests pass (Linux, Swift 6.0)
 - **The app has not been built or run on a Mac.** Only its syntax has been checked
 - "Masume" and the bundle ID `dev.masume.app` are provisional. Changing the bundle ID means granting the Accessibility permission again
 
@@ -55,6 +56,6 @@ Reading its code for reference is fine. None of it has been copied.
 
 1. Build on a Mac and fix any errors
 2. Check for position drift with the apps that drifted under MacsyZones
-3. Build a layout editor (layouts are currently edited as JSON)
+3. Try the layout editor on a Mac: splitting, resizing, merging, undo, saving, and unplugging a display while editing
 
 Update these last two sections whenever things change.
