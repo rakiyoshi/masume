@@ -3,7 +3,7 @@ import ZoneCore
 
 @MainActor
 enum Screens {
-    /// 使うたびに取り直す。キャッシュしないので、抜き差し後に古い座標が残らない。
+    /// Read fresh on every use. With no cache, no stale coordinates remain after a display is plugged in or removed.
     static func current() -> [Display] {
         let height = primaryHeight
         return NSScreen.screens.compactMap { screen in

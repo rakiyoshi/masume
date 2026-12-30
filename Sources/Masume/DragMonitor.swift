@@ -1,8 +1,8 @@
 import AppKit
 import ZoneCore
 
-/// ドラッグの監視。きっかけ(mouseDown)だけイベントで受け取り、以降はタイマーで実際の状態を見る。
-/// mouseUp の取りこぼしで枠が残ったり、スナップされなかったりすることがない。
+/// Watches drags. Only the trigger (mouseDown) comes from an event; after that a timer checks the actual state.
+/// A missed mouseUp therefore cannot leave the overlay on screen or prevent a snap.
 @MainActor
 final class DragMonitor: NSObject {
     private let config: () -> Config

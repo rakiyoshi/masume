@@ -5,7 +5,7 @@ import XCTest
 final class ZoneCoreTests: XCTestCase {
     let main = Display(id: "A", name: "A", frame: CGRect(x: 0, y: 0, width: 1200, height: 800),
                        visible: CGRect(x: 0, y: 25, width: 1200, height: 775))
-    // 左側に置いた、座標が負になる外部モニター
+    // An external display on the left, which has negative coordinates
     let left = Display(id: "B", name: "B", frame: CGRect(x: -1000, y: 0, width: 1000, height: 800),
                        visible: CGRect(x: -1000, y: 0, width: 1000, height: 800))
     let three = Layout.presets[1]
@@ -21,7 +21,7 @@ final class ZoneCoreTests: XCTestCase {
         t.update(s, displays: [main, left], mergeDistance: 20, rects: rects)
     }
 
-    // MARK: 座標
+    // MARK: Coordinates
     func testGapIsUniform() {
         let r = Geometry.rects(for: Layout.presets[0], in: CGRect(x: 0, y: 0, width: 1000, height: 500), gap: 10)
         XCTAssertEqual(r[0], CGRect(x: 10, y: 10, width: 485, height: 480))
@@ -38,7 +38,7 @@ final class ZoneCoreTests: XCTestCase {
         XCTAssertEqual(r.flipped(primaryHeight: 800).flipped(primaryHeight: 800), r)
     }
 
-    // MARK: ゾーン判定
+    // MARK: Zone hit testing
     func testHitSingleAndMerge() {
         let r = rects(main)
         XCTAssertEqual(Geometry.hit(CGPoint(x: 200, y: 400), rects: r, mergeDistance: 20), [0])
@@ -53,7 +53,7 @@ final class ZoneCoreTests: XCTestCase {
         XCTAssertEqual(Geometry.hit(CGPoint(x: 50, y: 50), rects: r, mergeDistance: 10), [1])
     }
 
-    // MARK: ドラッグ
+    // MARK: Dragging
     func testNormalSnap() {
         var t = DragTracker(windowFrame: start)
         XCTAssertEqual(run(&t, sample(start, at: CGPoint(x: 600, y: 400))), .hidden)
@@ -76,7 +76,7 @@ final class ZoneCoreTests: XCTestCase {
     }
     func testResizeIsNotADrag() {
         var t = DragTracker(windowFrame: start)
-        let r = CGRect(x: 80, y: 100, width: 320, height: 200) // 左端をつかんで拡大
+        let r = CGRect(x: 80, y: 100, width: 320, height: 200) // Grow by dragging the left edge
         XCTAssertEqual(run(&t, sample(r, at: CGPoint(x: 80, y: 200))), .finished(nil))
         XCTAssertEqual(DragTracker.classify(from: start, to: start.insetBy(dx: -20, dy: -20)), .resize)
     }
@@ -89,12 +89,12 @@ final class ZoneCoreTests: XCTestCase {
         _ = run(&t, sample(moved, at: CGPoint(x: 100, y: 400), span: true))
         guard case .show(let a) = run(&t, sample(moved, at: CGPoint(x: 1100, y: 400), span: true)) else { return XCTFail() }
         XCTAssertEqual(a.rect, main.visible)
-        // 別ディスプレイへ移ったら起点を取り直す
+        // Moving to another display resets the anchor
         guard case .show(let b) = run(&t, sample(moved, at: CGPoint(x: -100, y: 400), span: true)) else { return XCTFail() }
         XCTAssertEqual(b.displayID, "B"); XCTAssertEqual(b.zones, [2])
     }
 
-    // MARK: キーボード移動
+    // MARK: Keyboard movement
     func go(_ w: CGRect, _ d: Direction) -> (display: Display, rect: CGRect)? {
         Geometry.move(window: w, d, displays: [main, left], rects: rects)
     }
@@ -110,7 +110,7 @@ final class ZoneCoreTests: XCTestCase {
     }
     func testOversizedWindowIsNotStuck() {
         let r = rects(main)
-        let w = CGRect(x: r[0].minX, y: r[0].minY, width: 700, height: 775) // 最小幅700のアプリ
+        let w = CGRect(x: r[0].minX, y: r[0].minY, width: 700, height: 775) // An app with a minimum width of 700
         XCTAssertEqual(go(w, .right)?.rect, r[1])
     }
     func testKeepVisible() {
@@ -118,8 +118,8 @@ final class ZoneCoreTests: XCTestCase {
                        CGPoint(x: 500, y: 25))
     }
 
-    // MARK: 配置後のズレ
-    /// 実際の配置処理と同じ手順を、指定した癖を持つウィンドウに対して回す
+    // MARK: Drift after placement
+    /// Runs the same steps as the real placement code against a window with the given quirks
     func settle(_ target: CGRect, minWidth: CGFloat = 0, drift: [Int: CGFloat] = [:],
                 resizeShifts: CGFloat = 0) -> (frame: CGRect, end: Settler.Action, resizes: Int) {
         var w = CGRect(origin: target.origin, size: CGSize(width: max(target.width, minWidth), height: target.height))
@@ -140,11 +140,11 @@ final class ZoneCoreTests: XCTestCase {
             case .done, .giveUp: return (w, action, resizes)
             }
         }
-        XCTFail("終わらない"); return (w, .giveUp, resizes)
+        XCTFail("Never finished"); return (w, .giveUp, resizes)
     }
     func testLateDriftIsCorrectedWithoutResizing() {
         let target = rects(main)[1]
-        let r = settle(target, drift: [2: 40, 6: -25]) // 一度一致した後に2回ズレる
+        let r = settle(target, drift: [2: 40, 6: -25]) // Drifts twice after matching once
         XCTAssertEqual(r.frame, target); XCTAssertEqual(r.end, .done); XCTAssertEqual(r.resizes, 0)
     }
     func testMinimumSizeWindowSettlesOnScreen() {
@@ -157,7 +157,7 @@ final class ZoneCoreTests: XCTestCase {
         XCTAssertEqual(r.end, .giveUp)
     }
 
-    // MARK: 設定
+    // MARK: Config
     func testConfigRoundTripAndMissingKeys() throws {
         XCTAssertEqual(try Config.parse(Config().encoded()), Config())
         let c = try Config.parse(Data(#"{"gap": 0}"#.utf8))

@@ -20,19 +20,19 @@ extension CGRect {
         let u = area + o.area - i
         return u > 0 ? i / u : 0
     }
-    /// Cocoa(左下原点)と AX/CG(左上原点)の相互変換。どちら向きにも同じ式。
+    /// Converts between Cocoa (bottom-left origin) and AX/CG (top-left origin). The same formula works both ways.
     public func flipped(primaryHeight: CGFloat) -> CGRect {
         CGRect(x: minX, y: primaryHeight - maxY, width: width, height: height)
     }
 }
 
 public enum Geometry {
-    /// 外周とゾーン間がどちらも `gap` になるように、ゾーンを実座標へ変換する。
+    /// Converts zones to real coordinates so that the outer margin and the space between zones both equal `gap`.
     public static func rects(for layout: Layout, in visible: CGRect, gap: Double) -> [CGRect] {
         let half = CGFloat(gap) / 2
         let area = visible.insetBy(dx: half, dy: half)
         return layout.zones.map { z in
-            // 端の座標ごとに丸め、隣り合うゾーンの間に1ptのずれを作らない
+            // Round each edge separately so neighboring zones never end up 1pt off
             let l = (area.minX + area.width * CGFloat(z.x) + half).rounded()
             let t = (area.minY + area.height * CGFloat(z.y) + half).rounded()
             let r = (area.minX + area.width * CGFloat(z.x + z.width) - half).rounded()
@@ -41,11 +41,11 @@ public enum Geometry {
         }
     }
 
-    /// カーソル位置のゾーン。境界付近では隣も含む。先頭が主ゾーン。
+    /// Zones at the cursor, including neighbors when near a border. The first one is the primary zone.
     public static func hit(_ p: CGPoint, rects: [CGRect], mergeDistance: Double) -> [Int] {
         let near = rects.indices.filter { rects[$0].distance(to: p) <= mergeDistance }
         let inside = near.filter { rects[$0].distance(to: p) == 0 }
-        // 重なっているゾーンでは小さいほうを優先する
+        // Where zones overlap, prefer the smaller one
         guard let primary = inside.min(by: { rects[$0].area < rects[$1].area })
             ?? rects.indices.min(by: { rects[$0].distance(to: p) < rects[$1].distance(to: p) })
         else { return [] }
@@ -70,12 +70,12 @@ public enum Geometry {
         return display(at: window.center, in: displays)
     }
 
-    /// ウィンドウが今どのゾーンに入っているか
+    /// The zone the window currently occupies
     static func currentZone(of w: CGRect, rects: [CGRect]) -> Int? {
         guard let best = rects.indices.max(by: { rects[$0].iou(w) < rects[$1].iou(w) }) else { return nil }
         if rects[best].iou(w) > 0.8 { return best }
-        // 最小サイズなどでぴったり収まらないアプリは左上の一致で判断する。
-        // これがないと、同じゾーンへ何度も置き直すだけで先へ進めない。
+        // Apps that cannot fit exactly (for example because of a minimum size) are matched by their top-left corner.
+        // Without this, the window would be placed in the same zone again and again and never move on.
         return rects.indices
             .filter { abs(rects[$0].minX - w.minX) <= 10 && abs(rects[$0].minY - w.minY) <= 10 }
             .max { rects[$0].iou(w) < rects[$1].iou(w) }
@@ -97,13 +97,13 @@ public enum Geometry {
             .min { $0.1 < $1.1 }?.0
     }
 
-    /// 矢印キーでの移動先。端まで来たら隣のディスプレイへ移る。
+    /// Destination for an arrow key. Moves on to the next display at the edge.
     public static func move(window: CGRect, _ d: Direction, displays: [Display],
                             rects: (Display) -> [CGRect]) -> (display: Display, rect: CGRect)? {
         guard let here = display(for: window, in: displays) else { return nil }
         let zones = rects(here)
         guard let current = currentZone(of: window, rects: zones) else {
-            // まだどのゾーンにもいなければ、一番重なっているゾーンに入れる
+            // If the window is not in a zone yet, put it in the one it overlaps most
             return zones.max { $0.intersection(window).area < $1.intersection(window).area }
                 .map { (here, $0) }
         }
@@ -123,7 +123,7 @@ public enum Geometry {
         return rects(next).min { entry($0) < entry($1) }.map { (next, $0) }
     }
 
-    /// サイズを変えられないアプリが画面外へはみ出さないよう、位置だけ戻す。
+    /// Changes only the position, to keep windows that cannot be resized from running off screen.
     public static func keepVisible(_ w: CGRect, in area: CGRect) -> CGPoint {
         CGPoint(x: max(area.minX, min(w.minX, area.maxX - w.width)),
                 y: max(area.minY, min(w.minY, area.maxY - w.height)))

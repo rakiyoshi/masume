@@ -2,7 +2,7 @@
 import PackageDescription
 
 var targets: [Target] = [
-    // OSに依存しない判定ロジック。LinuxでもmacOSでもテストできる。
+    // Decision logic that does not depend on the OS. Can be tested on both Linux and macOS.
     .target(name: "ZoneCore"),
     .testTarget(name: "ZoneCoreTests", dependencies: ["ZoneCore"]),
 ]

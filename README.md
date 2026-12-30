@@ -1,39 +1,42 @@
 # Masume
 
-FancyZones風のウィンドウ配置ツール(macOS 13以降)。
+FancyZones-style window snapping for macOS 13 and later.
 
-## ビルドと起動
+> **Status:** early development. The app has not yet been built or tested on a Mac.
 
-Xcode 15以降、または同等のCommand Line Toolsが必要です。
+## Build and run
+
+Requires Xcode 15 or later, or the equivalent Command Line Tools.
 
 ```bash
 ./scripts/bundle.sh && open dist/Masume.app
 ```
 
-初回は「システム設定 → プライバシーとセキュリティ → アクセシビリティ」で Masume を許可してください。
-再起動は不要です。MacsyZonesやRectangleなどは、競合を避けるため終了しておいてください。
+On first launch, allow Masume under System Settings → Privacy & Security → Accessibility.
+You don't need to restart it. Quit MacsyZones, Rectangle and similar apps first so they don't conflict.
 
-証明書なしでビルドし直すと、許可がオンに見えても効かなくなります。その場合は次を実行し、許可し直してください。
+If you rebuild without a signing certificate, the permission can stop working even though it still looks enabled.
+In that case, reset it and allow Masume again:
 
 ```bash
 tccutil reset Accessibility dev.masume.app
 ```
 
-## 操作
+## Usage
 
-| 操作 | 動作 |
+| Action | Result |
 |---|---|
-| ドラッグ中に Shift | ゾーンを表示し、離した場所に配置 |
-| ゾーンの境界付近で離す | 隣り合うゾーンを結合して配置 |
-| Shift + Control を押しながら移動 | 押した時点のゾーンから現在のゾーンまでまとめて選択 |
-| Control + Option + 矢印 | 隣のゾーンへ移動(端では隣のディスプレイへ) |
+| Hold Shift while dragging | Shows the zones and snaps the window where you drop it |
+| Drop near a border between zones | Merges the neighboring zones |
+| Hold Shift + Control while dragging | Selects the zones from where you pressed Control to the current one |
+| Control + Option + arrow keys | Moves the window to the next zone, or to the next display at the edge |
 
-レイアウトはメニューバーのアイコンから、ディスプレイごとに選べます。
+Choose a layout for each display from the menu bar icon.
 
-## 独自レイアウト
+## Custom layouts
 
-メニューの「設定ファイルを開く」で `layouts` に追加し、「設定を再読み込み」を選びます。
-値は作業領域に対する割合(0〜1)で、原点は左上です。
+Choose "Open Config File" from the menu, add your layout to `layouts`, then choose "Reload Config".
+Values are fractions (0 to 1) of the usable screen area, measured from the top left.
 
 ```json
 { "id": "wide", "name": "7:3", "zones": [
@@ -42,13 +45,13 @@ tccutil reset Accessibility dev.masume.app
 ] }
 ```
 
-## 不具合を調べるとき
+## Troubleshooting
 
 ```bash
 log stream --level info --predicate 'subsystem == "dev.masume.app"'
 ```
 
-## 構成
+## Project structure
 
-- `Sources/ZoneCore`: 判定ロジック。OS非依存で、`swift test` で検証できる
-- `Sources/Masume`: macOSのAPIを呼ぶ部分
+- `Sources/ZoneCore`: decision logic. Independent of the OS and testable with `swift test`
+- `Sources/Masume`: the part that calls macOS APIs

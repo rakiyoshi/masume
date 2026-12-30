@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import ZoneCore
 
-/// Control + Option + 矢印
+/// Control + Option + arrow keys
 final class HotKeys {
     private let action: (Direction) -> Void
     private var refs: [EventHotKeyRef] = []
@@ -12,7 +12,7 @@ final class HotKeys {
 
     init(action: @escaping (Direction) -> Void) { self.action = action }
 
-    /// 登録に失敗したキーがあれば false
+    /// Returns false if any key could not be registered
     func register() -> Bool {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, context in

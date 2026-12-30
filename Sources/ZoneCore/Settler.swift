@@ -1,26 +1,26 @@
 import Foundation
 
-/// 配置が「落ち着いた」かを判断する。
-/// サイズ変更の後やドラッグ終了の後で、アプリやOSが遅れて位置を動かすことがある。
-/// 一度一致しただけでは終わらせず、一定回数続けて一致するまで見届ける。
+/// Decides whether a placement has settled.
+/// Apps and the OS sometimes move a window late, after a resize or after a drag ends.
+/// One match is not enough: keep watching until the frame matches several times in a row.
 public struct Settler {
     public enum Action: Equatable {
         case wait
-        /// size があればサイズ → 位置の順で送る。位置は必ず最後。
+        /// If there is a size, send size, then position. Position always goes last.
         case fix(size: CGSize?, origin: CGPoint)
         case done
         case giveUp
     }
     public static let interval = 0.05
-    static let stableChecks = 6   // 約0.3秒
-    static let maxChecks = 30     // 約1.5秒
+    static let stableChecks = 6   // about 0.3 s
+    static let maxChecks = 30     // about 1.5 s
     static let maxSizeAttempts = 3
 
     private let target: CGRect
     private let visible: CGRect
     private var checks = 0
     private var stable = 0
-    private var sizeAttempts = 1 // 最初の配置で1回送っている
+    private var sizeAttempts = 1 // The initial placement already sent it once
 
     public init(target: CGRect, visible: CGRect) { self.target = target; self.visible = visible }
 
@@ -29,7 +29,7 @@ public struct Settler {
         let e: CGFloat = 2
         let sizeOK = abs(now.width - target.width) <= e && abs(now.height - target.height) <= e
         let retrySize = !sizeOK && sizeAttempts < Self.maxSizeAttempts
-        // サイズを受け付けないアプリは、画面内に収まる位置を目標にする
+        // For apps that refuse the size, aim for a position that keeps the window on screen
         let origin = sizeOK || retrySize
             ? target.origin
             : Geometry.keepVisible(CGRect(origin: target.origin, size: now.size), in: visible)
@@ -43,7 +43,7 @@ public struct Settler {
         stable = 0
         guard checks < Self.maxChecks else { return .giveUp }
         if retrySize { sizeAttempts += 1 }
-        // 位置だけのズレではサイズを送り直さない(それが新たなズレの原因になるため)
+        // Do not resend the size when only the position is off, because that can cause more drift
         return .fix(size: retrySize ? target.size : nil, origin: origin)
     }
 }
