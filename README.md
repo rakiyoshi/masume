@@ -2,7 +2,7 @@
 
 FancyZones-style window snapping for macOS 13 and later.
 
-> **Status:** early development. The app has not yet been built or tested on a Mac.
+> **Status:** early development. The app builds and starts in CI, but has not yet been tried on a real Mac.
 
 ## Build and run
 
