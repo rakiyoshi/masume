@@ -20,7 +20,7 @@ On Linux, Package.swift leaves out the app and builds only ZoneCore. To check wi
     docker run --rm -v "$PWD":/w -w /w swift:6.0 swift test --scratch-path /tmp/b
     docker run --rm -v "$PWD":/w -w /w swift:6.0 sh -c 'swiftc -frontend -parse Sources/Masume/*.swift'
 
-The second command checks syntax only and does not find type errors. Verifying the app itself requires a Mac.
+The second command checks syntax only and does not find type errors. CI compiles the app on macOS. Checking how it behaves requires a real Mac.
 
 ## Structure
 
@@ -48,13 +48,13 @@ Reading its code for reference is fine. None of it has been copied.
 
 ## Current status
 
-- All 34 ZoneCore tests pass (Linux, Swift 6.0)
-- **The app has not been built or run on a Mac.** Only its syntax has been checked
+- CI (`.github/workflows/ci.yml`) runs all 34 ZoneCore tests on macOS, builds the app and checks that it starts
+- **Nobody has used the app on a real Mac yet.** Snapping, hot keys and the layout editor are unverified, because CI has no Accessibility permission
 - "Masume" and the bundle ID `dev.masume.app` are provisional. Changing the bundle ID means granting the Accessibility permission again
 
 ## Next steps
 
-1. Build on a Mac and fix any errors
+1. Try snapping and hot keys on a Mac
 2. Check for position drift with the apps that drifted under MacsyZones
 3. Try the layout editor on a Mac: splitting, resizing, merging, undo, saving, and unplugging a display while editing
 
