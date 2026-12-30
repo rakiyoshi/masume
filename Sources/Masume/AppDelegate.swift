@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         drag.start()
         self.drag = drag
 
-        // Carbonのホットキーは必ずメインスレッドで届く
+        // Carbon hot keys always arrive on the main thread
         let hotKeys = HotKeys { [weak self] direction in
             DispatchQueue.main.async { self?.move(direction) }
         }
@@ -55,20 +55,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    // MARK: - メニュー(開くたびに作り直す)
+    // MARK: - Menu (rebuilt each time it opens)
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if !WindowMover.isTrusted {
-            add(menu, "⚠️ アクセシビリティの許可が必要です…", #selector(openAccessibility))
+            add(menu, "⚠️ Accessibility permission required…", #selector(openAccessibility))
             menu.addItem(.separator())
         }
         if let error = store.error {
-            add(menu, "⚠️ 設定エラー: \(error)", nil)
+            add(menu, "⚠️ Config error: \(error)", nil)
             menu.addItem(.separator())
         }
         if hotKeysFailed {
-            add(menu, "⚠️ 一部のホットキーを登録できませんでした", nil)
+            add(menu, "⚠️ Some hot keys could not be registered", nil)
             menu.addItem(.separator())
         }
         for display in Screens.current() {
@@ -82,12 +82,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add(menu, display.name, nil).submenu = submenu
         }
         menu.addItem(.separator())
-        add(menu, "設定ファイルを開く", #selector(openConfig))
-        add(menu, "設定を再読み込み", #selector(reloadConfig))
-        add(menu, "ログイン時に起動", #selector(toggleLogin)).state =
+        add(menu, "Open Config File", #selector(openConfig))
+        add(menu, "Reload Config", #selector(reloadConfig))
+        add(menu, "Launch at Login", #selector(toggleLogin)).state =
             SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
-        add(menu, "Masumeを終了", #selector(quit))
+        add(menu, "Quit Masume", #selector(quit))
     }
 
     @discardableResult

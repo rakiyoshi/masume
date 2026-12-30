@@ -1,9 +1,9 @@
 import Foundation
 
-// 座標はすべて「左上原点・下向きが正」(Accessibility / CGWindow と同じ)で扱う。
+// All coordinates use a top-left origin with y pointing down, like Accessibility and CGWindow.
 
 public struct Zone: Codable, Equatable, Sendable {
-    /// 画面の作業領域に対する 0...1 の割合
+    /// Fractions (0...1) of the usable screen area
     public var x, y, width, height: Double
     public init(_ x: Double, _ y: Double, _ width: Double, _ height: Double) {
         self.x = x; self.y = y; self.width = width; self.height = height
@@ -25,24 +25,24 @@ public struct Layout: Codable, Equatable, Sendable {
     }
 
     public static let presets: [Layout] = [
-        Layout(id: "columns-2", name: "2列", zones: [Zone(0, 0, 0.5, 1), Zone(0.5, 0, 0.5, 1)]),
-        Layout(id: "columns-3", name: "3列", zones: (0..<3).map { Zone(Double($0) / 3, 0, 1.0 / 3, 1) }),
-        Layout(id: "focus", name: "中央重視 (1:2:1)",
+        Layout(id: "columns-2", name: "2 columns", zones: [Zone(0, 0, 0.5, 1), Zone(0.5, 0, 0.5, 1)]),
+        Layout(id: "columns-3", name: "3 columns", zones: (0..<3).map { Zone(Double($0) / 3, 0, 1.0 / 3, 1) }),
+        Layout(id: "focus", name: "Center focus (1:2:1)",
                zones: [Zone(0, 0, 0.25, 1), Zone(0.25, 0, 0.5, 1), Zone(0.75, 0, 0.25, 1)]),
-        Layout(id: "grid-2x2", name: "2×2",
+        Layout(id: "grid-2x2", name: "2x2",
                zones: [Zone(0, 0, 0.5, 0.5), Zone(0.5, 0, 0.5, 0.5),
                        Zone(0, 0.5, 0.5, 0.5), Zone(0.5, 0.5, 0.5, 0.5)]),
-        Layout(id: "main-stack", name: "メイン + 右2段",
+        Layout(id: "main-stack", name: "Main + right stack",
                zones: [Zone(0, 0, 0.65, 1), Zone(0.65, 0, 0.35, 0.5), Zone(0.65, 0.5, 0.35, 0.5)]),
     ]
 }
 
 public struct Display: Equatable, Sendable {
-    /// 再接続や再起動をまたいで同じ値になるUUID
+    /// UUID that stays the same across reconnects and restarts
     public var id: String
     public var name: String
     public var frame: CGRect
-    /// メニューバーとDockを除いた領域
+    /// The area excluding the menu bar and the Dock
     public var visible: CGRect
     public init(id: String, name: String, frame: CGRect, visible: CGRect) {
         self.id = id; self.name = name; self.frame = frame; self.visible = visible
@@ -55,11 +55,11 @@ public struct Config: Codable, Equatable, Sendable {
     public enum Modifier: String, Codable, Sendable { case shift, option, control, command }
 
     public var layouts: [Layout] = Layout.presets
-    /// ディスプレイUUID → レイアウトID
+    /// Display UUID -> layout ID
     public var assignments: [String: String] = [:]
     public var defaultLayout = "columns-3"
     public var gap: Double = 8
-    /// 境界からこの距離以内なら隣のゾーンと結合する
+    /// Merge with a neighboring zone when the cursor is within this distance of it
     public var mergeDistance: Double = 20
     public var snapModifier: Modifier = .shift
     public var spanModifier: Modifier = .control
@@ -69,7 +69,7 @@ public struct Config: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case layouts, assignments, defaultLayout, gap, mergeDistance, snapModifier, spanModifier
     }
-    // 項目が欠けていても既定値で補い、旧バージョンの設定を読めるようにする。
+    // Fill in missing keys with defaults so configs from older versions still load.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Config()
@@ -95,18 +95,18 @@ public struct Config: Codable, Equatable, Sendable {
     }
 
     public func validate() throws {
-        guard !layouts.isEmpty else { throw ConfigError.invalid("layouts が空です") }
+        guard !layouts.isEmpty else { throw ConfigError.invalid("layouts is empty") }
         guard Set(layouts.map(\.id)).count == layouts.count else {
-            throw ConfigError.invalid("レイアウトの id が重複しています")
+            throw ConfigError.invalid("Layout ids must be unique")
         }
         for l in layouts where l.zones.isEmpty || !l.zones.allSatisfy(\.isValid) {
-            throw ConfigError.invalid("レイアウト「\(l.name)」のゾーンが空か、0〜1の範囲外です")
+            throw ConfigError.invalid("Layout \"\(l.name)\" has no zones, or has zones outside 0 to 1")
         }
         guard (0...200).contains(gap), (0...200).contains(mergeDistance) else {
-            throw ConfigError.invalid("gap と mergeDistance は 0〜200 にしてください")
+            throw ConfigError.invalid("gap and mergeDistance must be between 0 and 200")
         }
         guard snapModifier != spanModifier else {
-            throw ConfigError.invalid("snapModifier と spanModifier は別のキーにしてください")
+            throw ConfigError.invalid("snapModifier and spanModifier must be different keys")
         }
     }
 

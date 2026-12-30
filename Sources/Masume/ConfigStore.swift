@@ -13,7 +13,7 @@ final class ConfigStore {
         if FileManager.default.fileExists(atPath: url.path) { reload() } else { save() }
     }
 
-    /// 読めなければ直前の設定のまま動き続ける。ファイルには触らない。
+    /// If the file cannot be read, keep running with the previous config and leave the file alone.
     func reload() {
         do {
             config = try Config.parse(Data(contentsOf: url))
@@ -21,7 +21,7 @@ final class ConfigStore {
         } catch ConfigError.invalid(let message) {
             error = message
         } catch {
-            self.error = "JSONを読み込めません: \(error.localizedDescription)"
+            self.error = "Could not read the JSON: \(error.localizedDescription)"
         }
     }
 
@@ -35,7 +35,7 @@ final class ConfigStore {
         do {
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             if error != nil, fm.fileExists(atPath: url.path) {
-                // 編集途中の壊れたファイルを上書きで失わないよう、退避してから書く
+                // Move a broken, half-edited file aside before writing so it is not lost
                 let backup = url.deletingLastPathComponent()
                     .appendingPathComponent("config.broken-\(Int(Date().timeIntervalSince1970)).json")
                 try fm.moveItem(at: url, to: backup)
@@ -43,7 +43,7 @@ final class ConfigStore {
             try config.encoded().write(to: url, options: .atomic)
             error = nil
         } catch {
-            self.error = "設定を保存できません: \(error.localizedDescription)"
+            self.error = "Could not save the config: \(error.localizedDescription)"
         }
     }
 }

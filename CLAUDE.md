@@ -1,56 +1,58 @@
 # Masume
 
-WindowsのPowerToys FancyZonesの機能をmacOSで実現するアプリ。
-MacsyZonesを使っていたが安定しないため自作している。**機能の数より配置の安定性を優先する。**
+An app that brings the features of FancyZones (Windows PowerToys) to macOS.
+It exists because MacsyZones was not stable enough. **Reliable placement matters more than the number of features.**
 
-特に避けたい不具合: スナップ後、サイズが枠と一致した後にウィンドウの位置がズレる(MacsyZonesで発生)。
+The bug to avoid above all: after a snap, the window reaches the zone's size and then its position drifts (seen in MacsyZones).
 
-## コマンド
+Write code comments, UI text and docs in English.
 
-- テスト: `swift test`(macOSではXcodeが必要)
-- アプリのビルド: `./scripts/bundle.sh`(macOSのみ。`dist/Masume.app` ができる)
-- ログ: `log stream --level info --predicate 'subsystem == "dev.masume.app"'`
+## Commands
 
-LinuxではPackage.swiftがアプリ本体を除外し、ZoneCoreだけをビルドする。Dockerで確認できる:
+- Test: `swift test` (needs Xcode on macOS)
+- Build the app: `./scripts/bundle.sh` (macOS only; creates `dist/Masume.app`)
+- Logs: `log stream --level info --predicate 'subsystem == "dev.masume.app"'`
+
+On Linux, Package.swift leaves out the app and builds only ZoneCore. To check with Docker:
 
     docker run --rm -v "$PWD":/w -w /w swift:6.0 swift test --scratch-path /tmp/b
     docker run --rm -v "$PWD":/w -w /w swift:6.0 sh -c 'swiftc -frontend -parse Sources/Masume/*.swift'
 
-後者は構文チェックだけで、型の誤りは見つからない。アプリ本体の検証にはMac実機が必要。
+The second command checks syntax only and does not find type errors. Verifying the app itself requires a Mac.
 
-## 構成
+## Structure
 
-- `Sources/ZoneCore`: OS非依存の判定ロジック。判断を伴う処理はここに置き、テストを書く
-- `Sources/Masume`: macOSのAPIを呼ぶ薄い層(AppKit / Accessibility / Carbon)
+- `Sources/ZoneCore`: decision logic, independent of the OS. Put anything that makes a decision here, and test it
+- `Sources/Masume`: a thin layer that calls macOS APIs (AppKit / Accessibility / Carbon)
 
-座標はすべて左上原点(AX / CGと同じ)。Cocoa座標は `Screens` と `Overlay` の境界でだけ変換する。
+All coordinates use a top-left origin, like AX and CG. Convert to and from Cocoa coordinates only at the boundary, in `Screens` and `Overlay`.
 
-## 崩してはいけない設計判断
+## Design decisions to keep
 
-- **位置を必ず最後に送る**(サイズ → 位置)。サイズ変更が位置を動かすアプリがあるため。位置だけのズレではサイズを送り直さない
-- **配置後も見届ける**(`Settler`)。約0.3秒続けて一致するまで完了とせず、ズレたら直す。約1.5秒で諦める
-- **新しい操作が始まったら補正をやめる**(`WindowMover.supersede`)。ユーザーの操作と取り合わない
-- **mouseUpイベントに頼らない**。mouseDownだけイベントで受け、以降は60Hzで実際の状態を見る(`DragMonitor`)
-- **AX呼び出しは専用キューだけで行う**。応答しないアプリでメインスレッドを止めない
-- ドラッグ中の位置は `CGWindowList` から取る。対象アプリと通信しないため待たされない
-- 画面情報はキャッシュしない。レイアウトの割り当てはディスプレイのUUIDで記憶する
-- 非公開APIは使わない
-- 壊れた設定ファイルを黙って上書きしない
+- **Always send the position last** (size, then position), because resizing moves the window in some apps. When only the position is off, do not resend the size
+- **Keep watching after placement** (`Settler`). A placement is done only after matching for about 0.3 s in a row. Correct any drift, and give up after about 1.5 s
+- **Stop correcting when a new operation starts** (`WindowMover.supersede`). Never fight the user
+- **Do not rely on mouseUp events**. Only mouseDown comes from an event; after that, check the actual state at 60 Hz (`DragMonitor`)
+- **Make AX calls only on the dedicated queue**, so an unresponsive app cannot stall the main thread
+- During a drag, read the position from `CGWindowList`. It does not talk to the target app, so it never waits for it
+- Do not cache screen information. Remember layout assignments by display UUID
+- Do not use private APIs
+- Never silently overwrite a broken config file
 
-MacsyZones(`Macsy.swift` の `resizeAndMoveWindow`、2d5ce44時点)は位置 → サイズの順で最大10回送り、
-最終位置を確認せず、予約した再送も取り消さない。位置ズレの原因と推測しているが、実機では未検証。
-参考に読むのはよいが、コードは流用していない。
+MacsyZones (`resizeAndMoveWindow` in `Macsy.swift`, as of 2d5ce44) sends position, then size, up to 10 times.
+It does not check the final position and does not cancel scheduled retries. We suspect this causes the drift, but have not verified it on a Mac.
+Reading its code for reference is fine. None of it has been copied.
 
-## 現状
+## Current status
 
-- ZoneCoreのテスト22件は成功(Linux、Swift 6.0)
-- **アプリ本体はMacで未ビルド・未動作確認**。構文チェックのみ
-- 「Masume」とバンドルID `dev.masume.app` は仮称。バンドルIDを変えるとアクセシビリティの許可がやり直しになる
+- All 22 ZoneCore tests pass (Linux, Swift 6.0)
+- **The app has not been built or run on a Mac.** Only its syntax has been checked
+- "Masume" and the bundle ID `dev.masume.app` are provisional. Changing the bundle ID means granting the Accessibility permission again
 
-## 次の作業
+## Next steps
 
-1. Macでビルドし、エラーがあれば直す
-2. MacsyZonesでズレていたアプリで、位置ズレが起きないか確認する
-3. レイアウト編集画面を作る(今はJSONを直接編集)
+1. Build on a Mac and fix any errors
+2. Check for position drift with the apps that drifted under MacsyZones
+3. Build a layout editor (layouts are currently edited as JSON)
 
-状況が変わったら、この2つの節を更新すること。
+Update these last two sections whenever things change.

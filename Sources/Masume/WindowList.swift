@@ -6,8 +6,8 @@ struct WindowRef {
     let frame: CGRect
 }
 
-/// ウィンドウサーバーへの問い合わせ。対象アプリとは通信しないので、
-/// アプリが固まっていてもこちらは待たされない。
+/// Queries the window server. It never talks to the target app,
+/// so a frozen app cannot make us wait.
 enum WindowList {
     static func window(at point: CGPoint) -> WindowRef? {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]

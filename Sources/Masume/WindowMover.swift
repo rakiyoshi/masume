@@ -3,8 +3,8 @@ import ApplicationServices
 import OSLog
 import ZoneCore
 
-/// Accessibility API の呼び出しはすべてここに集め、専用キューで実行する。
-/// 応答しないアプリを相手にしても、メインスレッド(枠の表示や入力監視)は止まらない。
+/// All Accessibility API calls live here and run on a dedicated queue.
+/// Even when an app is not responding, the main thread (overlay and input monitoring) never stalls.
 final class WindowMover {
     private let queue = DispatchQueue(label: "masume.ax", qos: .userInteractive)
     private let log = Logger(subsystem: "dev.masume.app", category: "mover")
@@ -12,7 +12,7 @@ final class WindowMover {
     private var generation = 0
 
     init() {
-        // 既定の待ち時間(約6秒)は長すぎるので、プロセス全体で短くする
+        // The default timeout (about 6 s) is too long, so shorten it for the whole process
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)
     }
 
@@ -23,10 +23,10 @@ final class WindowMover {
         _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
     }
 
-    /// ドラッグし終えたウィンドウを配置する
+    /// Places a window that has just been dragged
     func snap(_ ref: WindowRef, to rect: CGRect, visible: CGRect) {
         let ticket = supersede()
-        // OS側のドラッグ処理が終わるのを少し待つ。直後だと位置を上書きされることがある。
+        // Give the OS a moment to finish its own drag handling. Right after the drag it can overwrite the position.
         queue.asyncAfter(deadline: .now() + 0.05) { [self] in
             guard isLatest(ticket), let frame = WindowList.frame(of: ref.id) else { return }
             let app = AXUIElementCreateApplication(ref.pid)
@@ -38,7 +38,7 @@ final class WindowMover {
         }
     }
 
-    /// 最前面のウィンドウの位置から行き先を決めて配置する
+    /// Picks a destination from the focused window's position and places it there
     func moveFocused(pid: pid_t, destination: @escaping @Sendable (CGRect) -> (rect: CGRect, visible: CGRect)?) {
         let ticket = supersede()
         queue.async { [self] in
@@ -51,14 +51,14 @@ final class WindowMover {
         }
     }
 
-    // MARK: - 以下はすべて queue 上で動く
+    // MARK: - Everything below runs on `queue`
 
     private func place(_ window: AXUIElement, id: CGWindowID?, app: AXUIElement,
                        at rect: CGRect, visible: CGRect, ticket: Int) {
         if (copy(window, "AXFullScreen") as? NSNumber)?.boolValue == true { return }
 
-        // 一部のアプリ(Chrome、Electron系など)はこの属性が有効だと移動がアニメーションになり、
-        // 続けて送るサイズ変更が失われる。配置の間だけ切る。
+        // With this attribute on, some apps (Chrome, Electron apps and others) animate moves
+        // and lose the resize that follows. Turn it off only while placing the window.
         let enhanced = "AXEnhancedUserInterface"
         let wasEnhanced = (copy(app, enhanced) as? NSNumber)?.boolValue == true
         if wasEnhanced { AXUIElementSetAttributeValue(app, enhanced as CFString, kCFBooleanFalse) }
@@ -70,7 +70,7 @@ final class WindowMover {
         var settler = Settler(target: rect, visible: visible)
         while true {
             Thread.sleep(forTimeInterval: Settler.interval)
-            // 次の操作が始まっていたら、ユーザーの操作と取り合わないよう手を引く
+            // If another operation has started, back off instead of fighting the user
             guard isLatest(ticket) else { return }
             guard let now = id.flatMap(WindowList.frame(of:)) ?? frame(of: window) else { return }
             switch settler.next(now) {
@@ -88,7 +88,7 @@ final class WindowMover {
         }
     }
 
-    /// 位置を必ず最後に送る。アプリが応答しなければ false
+    /// Always sends the position last. Returns false if the app is not responding
     private func apply(_ window: AXUIElement, size: CGSize?, origin: CGPoint) -> Bool {
         var errors: [AXError] = []
         if let size { errors.append(set(window, size: size)) }
@@ -100,7 +100,7 @@ final class WindowMover {
         return true
     }
 
-    /// 進行中の配置の見届けをやめさせる。新しいドラッグや移動の開始時に呼ぶ。
+    /// Stops watching the placement in progress. Call when a new drag or move begins.
     @discardableResult
     func supersede() -> Int {
         lock.lock(); defer { lock.unlock() }
@@ -113,7 +113,7 @@ final class WindowMover {
         return generation == ticket
     }
 
-    /// 非公開APIでIDを引く代わりに、位置の一致でAX側のウィンドウを特定する
+    /// Finds the AX window by matching its position, instead of looking up its ID with a private API
     private func findWindow(in app: AXUIElement, near target: CGRect) -> AXUIElement? {
         guard let windows = copy(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
         return windows.first { frame(of: $0)?.isClose(to: target, tolerance: 4) == true }

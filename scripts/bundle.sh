@@ -1,6 +1,6 @@
 #!/bin/bash
-# dist/Masume.app を作る。
-# SIGN_IDENTITY に証明書名を渡すと、再ビルドしてもアクセシビリティの許可が維持される。
+# Builds dist/Masume.app.
+# Set SIGN_IDENTITY to a certificate name to keep the Accessibility permission across rebuilds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release --product Masume
@@ -23,4 +23,4 @@ cat > "$APP/Contents/Info.plist" <<'P'
 </dict></plist>
 P
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP"
-echo "作成しました: $APP"
+echo "Created: $APP"

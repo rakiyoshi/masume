@@ -49,7 +49,7 @@ final class Overlay {
 private final class ZoneView: NSView {
     var rects: [CGRect] = []
     var highlighted: Set<Int> = []
-    override var isFlipped: Bool { true } // ZoneCoreと同じ左上原点で描く
+    override var isFlipped: Bool { true } // Draw with a top-left origin, like ZoneCore
 
     override func draw(_ dirtyRect: NSRect) {
         for (i, rect) in rects.enumerated() {
