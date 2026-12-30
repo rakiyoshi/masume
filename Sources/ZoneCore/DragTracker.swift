@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Tracks the state of a drag. Uses no clock and no OS APIs: the result depends only on the samples passed in.

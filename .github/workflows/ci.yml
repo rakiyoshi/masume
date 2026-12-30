@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ["**.md"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: read
+
+# macOS minutes are expensive on private repositories, so drop runs that a newer push replaced
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-15-intel # the arm64 runners were often too busy to start the job
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - name: Test
+        run: swift test
+      - name: Build the app
+        run: ./scripts/bundle.sh
+      - name: Check that the app starts
+        run: |
+          dist/Masume.app/Contents/MacOS/Masume &
+          pid=$!
+          sleep 5
+          kill -0 "$pid" # fails if the app has crashed
+          kill "$pid"
+          test -f "$HOME/Library/Application Support/Masume/config.json"

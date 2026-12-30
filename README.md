@@ -33,7 +33,22 @@ tccutil reset Accessibility dev.masume.app
 
 Choose a layout for each display from the menu bar icon.
 
-## Custom layouts
+## Layout editor
+
+From the menu bar icon, open the submenu for a display and choose "Edit …" or "New Layout…".
+
+| Action | Result |
+|---|---|
+| Click a zone | Splits it at the line shown. Hold Shift for a horizontal split |
+| Drag a border | Resizes the zones on both sides |
+| Drag from one zone to another | Merges them, along with any zones needed to form a rectangle |
+| Command + Z / Shift + Command + Z | Undo / redo |
+| Return / Esc | Save / cancel |
+
+Splits and borders snap to halves, thirds, quarters and the edges of other zones.
+Saving assigns the layout to that display. Editing changes the layout on every display that uses it; choose "Save as New" to keep the original.
+
+## Editing layouts as JSON
 
 Choose "Open Config File" from the menu, add your layout to `layouts`, then choose "Reload Config".
 Values are fractions (0 to 1) of the usable screen area, measured from the top left.
