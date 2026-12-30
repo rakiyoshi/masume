@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 // All coordinates use a top-left origin with y pointing down, like Accessibility and CGWindow.
