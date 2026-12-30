@@ -7,6 +7,8 @@ The bug to avoid above all: after a snap, the window reaches the zone's size and
 
 Write code comments, UI text and docs in English.
 
+PR titles use Conventional Commits, such as `fix: correct position drift`. Read [.agents/pull-requests.md](.agents/pull-requests.md) before opening or editing a PR.
+
 ## Commands
 
 - Test: `swift test` (needs Xcode on macOS)
