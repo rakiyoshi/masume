@@ -6,7 +6,7 @@ Use the [Conventional Commits](https://www.conventionalcommits.org/) format:
 
     <type>: <summary>
 
-PRs are squash-merged, so the title becomes the commit message on `main`.
+Use the same format for commit titles. PRs are squash-merged, and GitHub uses the commit title instead of the PR title when a PR has only one commit.
 
 | Type | Use for |
 |---|---|
